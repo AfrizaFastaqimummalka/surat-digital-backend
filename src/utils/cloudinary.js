@@ -12,3 +12,21 @@ export const uploadToCloudinary = async (filePath) => {
     resource_type: "auto",
   });
 };
+
+export const uploadStreamToCloudinary = (buffer) => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: "surat-digital",
+        resource_type: "auto",
+      },
+      (error, result) => {
+        if (error) reject(error);
+        else resolve(result);
+      }
+    );
+    stream.write(buffer);
+    stream.end();
+  });
+};
+

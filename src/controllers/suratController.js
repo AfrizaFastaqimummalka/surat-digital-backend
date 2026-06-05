@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
-import { uploadToCloudinary } from "../utils/cloudinary.js";
+import { uploadToCloudinary, uploadStreamToCloudinary } from "../utils/cloudinary.js";
 import fs from "fs";
-import multiparty from "multiparty";
+
 
 const prisma = new PrismaClient();
 
@@ -63,27 +63,25 @@ export const getSuratById = async (c) => {
 export const createSurat = async (c) => {
   try {
     const user = c.get("user");
-    const form = new multiparty.Form();
-    const data = await new Promise((resolve, reject) => {
-      form.parse(c.req.raw, (err, fields, files) => {
-        if (err) reject(err);
-        resolve({ fields, files });
-      });
-    });
-    const file = data.files.file?.[0];
+    const body = await c.req.parseBody();
+    
+    const file = body.file;
     let fileUrl = null;
-    if (file) {
-      const upload = await uploadToCloudinary(file.path);
+    
+    if (file && typeof file === "object" && file.size > 0 && typeof file.arrayBuffer === "function") {
+      const arrayBuffer = await file.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      const upload = await uploadStreamToCloudinary(buffer);
       fileUrl = upload.secure_url;
-      fs.unlinkSync(file.path);
     }
+    
     const surat = await prisma.surat.create({
       data: {
-        nomorSurat: data.fields.nomorSurat[0],
-        jenis: data.fields.jenis[0],
-        tanggalSurat: new Date(data.fields.tanggalSurat[0]),
-        pengirimTujuan: data.fields.pengirimTujuan[0],
-        perihal: data.fields.perihal[0],
+        nomorSurat: body.nomorSurat,
+        jenis: body.jenis,
+        tanggalSurat: new Date(body.tanggalSurat),
+        pengirimTujuan: body.pengirimTujuan,
+        perihal: body.perihal,
         fileUrl,
         userId: user.id,
         status: "draft",
@@ -91,7 +89,7 @@ export const createSurat = async (c) => {
     });
     return c.json(surat, 201);
   } catch (err) {
-    console.error(err);
+    console.error("Error creating surat:", err);
     return c.json({ message: "Server error" }, 500);
   }
 };

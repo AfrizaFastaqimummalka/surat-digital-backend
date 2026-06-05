@@ -40,15 +40,14 @@ app.use(
 
 // Health check
 app.get("/", (c) => c.json({ status: "ok", message: "Surat Digital API" }));
-
 // Public
 app.post("/api/auth/login", login);
 
 // Protected
 app.use("/api/*", authenticate);
 
-// Users (admin only)
-app.get("/api/users", authorize("admin"), getUsers);
+// Users
+app.get("/api/users", authorize("admin", "pimpinan"), getUsers);
 app.post("/api/users", authorize("admin"), createUser);
 app.put("/api/users/:id", authorize("admin"), updateUser);
 app.delete("/api/users/:id", authorize("admin"), deleteUser);
